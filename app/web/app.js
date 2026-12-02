@@ -128,6 +128,7 @@ const app = createApp({
       autostartBusy: false,
       aiModels: [],
       aiSettings: { default_model_id: null, fallback_model_id: null },
+      uiTheme: "system",
       proxyTesting: false,
       proxyTest: null,
       maskMouseDown: false,
@@ -932,6 +933,35 @@ const app = createApp({
 
     pickImport() { this.$refs.importInput.click(); },
 
+    applyTheme(mode) {
+      const m = ["light", "dark", "system"].includes(mode) ? mode : "system";
+      this.uiTheme = m;
+      const dark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = m === "system" ? (dark ? "dark" : "light") : m;
+      document.documentElement.dataset.themeMode = m;
+      try { localStorage.setItem("pushall.theme", m); } catch (e) {}
+    },
+
+    async loadUiTheme() {
+      try {
+        const data = await api("/api/settings/ui");
+        this.applyTheme(data.theme || "system");
+      } catch (e) {
+        // 旧版后端或离线时，用本地缓存的主题
+        try { this.applyTheme(localStorage.getItem("pushall.theme") || "system"); } catch (e2) {}
+      }
+    },
+
+    async saveUiTheme() {
+      this.applyTheme(this.uiTheme);
+      try {
+        await api("/api/settings/ui", { method: "PUT", body: JSON.stringify({ theme: this.uiTheme }) });
+        this.toastMsg("主题已切换");
+      } catch (e) {
+        this.toastMsg("保存主题失败：" + e.message, "bad");
+      }
+    },
+
     async loadAi() {
       try {
         const [models, settings] = await Promise.all([
@@ -1185,6 +1215,15 @@ const app = createApp({
     this.loadUpdateProxy();
     this.loadAutostart();
     this.loadAi();
+    this.loadUiTheme();
+    if (window.matchMedia) {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const handler = () => {
+        if (this.uiTheme === "system") this.applyTheme("system");
+      };
+      if (mq.addEventListener) mq.addEventListener("change", handler);
+      else if (mq.addListener) mq.addListener(handler);
+    }
   }
 });
 

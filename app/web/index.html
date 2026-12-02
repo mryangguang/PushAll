@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PushAll 消息中心</title>
+<script>
+(function () {
+  try {
+    var mode = localStorage.getItem("pushall.theme") || "system";
+    var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = mode === "system" ? (dark ? "dark" : "light") : mode;
+    document.documentElement.dataset.themeMode = mode;
+  } catch (e) {}
+})();
+</script>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/styles.css?v={{ASSET_VERSION}}">
 </head>
@@ -587,6 +597,21 @@
 
       <div class="panel">
         <h3>界面</h3>
+        <div class="field">
+          <label>主题</label>
+          <div class="radio-row">
+            <label class="radio-item" :class="{ active: uiTheme === 'light' }">
+              <input type="radio" value="light" v-model="uiTheme" @change="saveUiTheme"> 浅色
+            </label>
+            <label class="radio-item" :class="{ active: uiTheme === 'dark' }">
+              <input type="radio" value="dark" v-model="uiTheme" @change="saveUiTheme"> 深色
+            </label>
+            <label class="radio-item" :class="{ active: uiTheme === 'system' }">
+              <input type="radio" value="system" v-model="uiTheme" @change="saveUiTheme"> 跟随系统
+            </label>
+          </div>
+          <div class="help">「跟随系统」会随 Windows 的浅色 / 深色模式自动切换。</div>
+        </div>
         <p class="help">当前为本地单机模式，仅监听 127.0.0.1。可通过 .env 设置 PUSHALL_TOKEN 增加访问令牌。</p>
       </div>
     </section>

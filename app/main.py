@@ -137,6 +137,10 @@ class AiTestIn(BaseModel):
     config: dict = Field(default_factory=dict)
 
 
+class UiSettingsIn(BaseModel):
+    theme: str = "system"
+
+
 class AiPreviewIn(BaseModel):
     plugin_id: str
     config: dict = Field(default_factory=dict)
@@ -402,6 +406,23 @@ def cron_next(expr: str):
     if error:
         raise HTTPException(status_code=400, detail=error)
     return {"next": scheduler.next_runs(expr, 3)}
+
+
+# ---------------- 界面设置 ----------------
+
+@app.get("/api/settings/ui")
+def get_ui_settings():
+    theme = str(db.get_setting("ui_theme", "system") or "system")
+    if theme not in ("light", "dark", "system"):
+        theme = "system"
+    return {"theme": theme}
+
+
+@app.put("/api/settings/ui")
+def set_ui_settings(body: UiSettingsIn):
+    theme = body.theme if body.theme in ("light", "dark", "system") else "system"
+    db.set_setting("ui_theme", theme)
+    return {"theme": theme}
 
 
 # ---------------- 开机自启动 ----------------
